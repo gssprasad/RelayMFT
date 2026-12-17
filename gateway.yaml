@@ -1,0 +1,8 @@
+services:
+  mft:
+    ports: ["127.0.0.1:${RELAY_CLIENT_PORT:-9443}:9443"]
+    volumes:
+      - ./certs/gateway.crt:/run/relay/gateway.crt:ro
+      - ./certs/gateway.key:/run/relay/gateway.key:ro
+    environment:
+      RELAY_GATEWAY: "true"

@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign in · Relay</title><link rel="stylesheet" href="/style.css"><body class="login">
+<section class="hero">
+<div class="brand"><img src="/brand.svg" alt="">Relay</div>
+<div class="intro"><div class="eyebrow">MANAGED FILE TRANSFER</div><h1>Every transfer.<br><span>One workspace.</span></h1><p>Manage routes, monitor queues and track file delivery from a single console.</p></div>
+<svg id="wave" aria-hidden="true" viewBox="0 0 800 500" preserveAspectRatio="none"><defs><linearGradient id="glow"><stop stop-color="#227aff"/><stop offset=".52" stop-color="#63ecff"/><stop offset="1" stop-color="#6365ff"/></linearGradient></defs></svg>
+</section>
+<section class="access"><form action="/login" method="post">
+<div class="brand"><img src="/brand.svg" alt="">Relay</div>
+<h1>Welcome back</h1><p>Sign in to your Relay workspace.</p>{{error}}{{company}}
+<input type="hidden" name="_csrf" value="{{token}}">
+<label for="name">Username</label><div class="entry"><img src="/icons/user-round.svg" alt=""><input id="name" name="username" autocomplete="username" placeholder="Enter your username" required></div>
+<label for="pass">Password</label><div class="entry"><img src="/icons/lock-keyhole.svg" alt=""><input type="password" id="pass" name="password" autocomplete="current-password" placeholder="Enter your password" required><button type="button" id="reveal" aria-label="Show password"><img src="/icons/eye.svg" alt=""></button></div>
+<button class="primary">Sign in <img src="/icons/arrow-right.svg" alt=""></button>
+<footer><img src="/icons/shield-check.svg" alt="">Authorized users only</footer>
+</form></section>
+<script src="/login.js"></script></body></html>

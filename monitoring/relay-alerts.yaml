@@ -1,0 +1,43 @@
+groups:
+  - name: relay
+    rules:
+      - alert: RelayDown
+        expr: up{job="relay"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations: {summary: "A Relay instance is not answering"}
+      - alert: RelayTransfersFailed
+        expr: max(relay_jobs{state=~"dead|review"}) > 0
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: "{{ $value }} transfers need attention"}
+      - alert: RelayBacklog
+        expr: max(relay_oldest_open_seconds) > 1800
+        for: 5m
+        labels: {severity: critical}
+        annotations: {summary: "A transfer has been waiting for more than 30 minutes"}
+      - alert: RelayRouteUnreachable
+        expr: max(relay_routes_failing) > 0
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: "{{ $value }} routes cannot reach their source or target"}
+      - alert: RelayWorkersFull
+        expr: relay_workers_busy >= relay_workers_max and relay_workers_waiting > 0
+        for: 15m
+        labels: {severity: warning}
+        annotations: {summary: "All transfer workers are busy"}
+      - alert: RelayStorageLow
+        expr: min(relay_storage_free_bytes) < 10e9
+        for: 10m
+        labels: {severity: critical}
+        annotations: {summary: "Less than 10 GB free for files"}
+      - alert: RelayDatabaseSlow
+        expr: relay_db_connections_waiting > 0
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: "Relay is waiting for database connections"}
+      - alert: RelayAgentOffline
+        expr: max(relay_agents_offline) > 0
+        for: 10m
+        labels: {severity: warning}
+        annotations: {summary: "A file transfer agent has lost contact with Relay"}

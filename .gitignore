@@ -1,0 +1,12 @@
+data/
+target/
+.env
+connections.env
+certs/
+*.p12
+*.pem
+*.zip
+ssh/
+k8s/aks.env
+.DS_Store
+.vscode/

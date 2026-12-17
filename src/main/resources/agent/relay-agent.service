@@ -1,0 +1,15 @@
+[Unit]
+Description=Relay MFT agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=relay-agent
+ExecStart=/bin/sh /opt/relay-agent/start-agent.sh /opt/relay-agent/agent.properties
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

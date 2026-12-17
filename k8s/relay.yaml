@@ -1,0 +1,235 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: relay
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: relay
+  namespace: relay
+  annotations:
+    azure.workload.identity/client-id: "${IDENTITY_CLIENT_ID}"
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: relay-files-nfs
+provisioner: file.csi.azure.com
+parameters:
+  protocol: nfs
+  skuName: Premium_ZRS
+reclaimPolicy: Retain
+allowVolumeExpansion: true
+volumeBindingMode: Immediate
+mountOptions:
+  - nconnect=4
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: relay-data
+  namespace: relay
+spec:
+  accessModes: [ReadWriteMany]
+  storageClassName: relay-files-nfs
+  resources:
+    requests:
+      storage: 256Gi
+---
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: relay-vault
+  namespace: relay
+spec:
+  provider: azure
+  parameters:
+    usePodIdentity: "false"
+    clientID: "${IDENTITY_CLIENT_ID}"
+    keyvaultName: "${KEYVAULT_NAME}"
+    tenantId: "${TENANT_ID}"
+    objects: |
+      array:
+        - |
+          objectName: relay-tls-crt
+          objectAlias: gateway.crt
+          objectType: secret
+        - |
+          objectName: relay-tls-key
+          objectAlias: gateway.key
+          objectType: secret
+        - |
+          objectName: relay-mft-key
+          objectType: secret
+        - |
+          objectName: relay-admin-password
+          objectType: secret
+        - |
+          objectName: relay-db-password
+          objectType: secret
+        - |
+          objectName: relay-metrics-token
+          objectType: secret
+        - |
+          objectName: relay-entra-secret
+          objectType: secret
+  secretObjects:
+    - secretName: relay-secrets
+      type: Opaque
+      data:
+        - objectName: relay-mft-key
+          key: MFT_KEY
+        - objectName: relay-admin-password
+          key: MFT_ADMIN_PASSWORD
+        - objectName: relay-db-password
+          key: SPRING_DATASOURCE_PASSWORD
+        - objectName: relay-metrics-token
+          key: RELAY_METRICS_TOKEN
+        - objectName: relay-entra-secret
+          key: RELAY_ENTRA_CLIENT_SECRET
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: relay-config
+  namespace: relay
+data:
+  SPRING_DATASOURCE_URL: "jdbc:sqlserver://${SQL_SERVER}.database.windows.net:1433;databaseName=${SQL_DATABASE};encrypt=true;trustServerCertificate=false;loginTimeout=30"
+  SPRING_DATASOURCE_USERNAME: "${SQL_USER}"
+  SPRING_SQL_INIT_SCHEMA_LOCATIONS: "classpath:sqlserver.sql"
+  SERVER_SSL_ENABLED: "true"
+  SERVER_SSL_CERTIFICATE: "file:/run/relay/gateway.crt"
+  SERVER_SSL_CERTIFICATE_PRIVATE_KEY: "file:/run/relay/gateway.key"
+  SERVER_SERVLET_SESSION_COOKIE_SECURE: "true"
+  RELAY_ENTRA_TENANT: "${TENANT_ID}"
+  RELAY_ENTRA_CLIENT_ID: "${ENTRA_CLIENT_ID}"
+  RELAY_ENTRA_ONLY: "true"
+  RELAY_PUBLIC_URL: "${PUBLIC_URL}"
+  RELAY_GATEWAY: "true"
+  RELAY_SFTP: "true"
+  RELAY_WORKERS: "16"
+  RELAY_MIN_FREE_MB: "2048"
+  LOGGING_STRUCTURED_FORMAT_CONSOLE: "ecs"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: relay
+  namespace: relay
+  labels: {app: relay}
+spec:
+  replicas: 2
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: {app: relay}
+  template:
+    metadata:
+      labels:
+        app: relay
+        azure.workload.identity/use: "true"
+    spec:
+      serviceAccountName: relay
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: {app: relay}
+      containers:
+        - name: relay
+          image: "${IMAGE}"
+          ports:
+            - {name: console, containerPort: 8080}
+            - {name: gateway, containerPort: 9443}
+            - {name: sftp, containerPort: 2222}
+          envFrom:
+            - configMapRef: {name: relay-config}
+            - secretRef: {name: relay-secrets}
+          resources:
+            requests: {cpu: "1", memory: 3Gi}
+            limits: {memory: 4Gi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          startupProbe:
+            httpGet: {path: /health/live, port: console, scheme: HTTPS}
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: {path: /health/ready, port: console, scheme: HTTPS}
+            periodSeconds: 10
+            timeoutSeconds: 8
+            failureThreshold: 3
+          livenessProbe:
+            httpGet: {path: /health/live, port: console, scheme: HTTPS}
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 4
+          volumeMounts:
+            - {name: data, mountPath: /app/data}
+            - {name: vault, mountPath: /run/relay, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: relay-data}
+        - name: vault
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: relay-vault
+        - name: tmp
+          emptyDir: {sizeLimit: 20Gi}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: relay
+  namespace: relay
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {app: relay}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: relay
+  namespace: relay
+  annotations:
+    service.beta.kubernetes.io/azure-load-balancer-internal: "true"
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Local
+  sessionAffinity: ClientIP
+  sessionAffinityConfig:
+    clientIP: {timeoutSeconds: 10800}
+  selector: {app: relay}
+  ports:
+    - {name: console, port: 8443, targetPort: console}
+    - {name: gateway, port: 443, targetPort: gateway}
+    - {name: sftp, port: 22, targetPort: sftp}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: relay-inbound
+  namespace: relay
+spec:
+  podSelector:
+    matchLabels: {app: relay}
+  policyTypes: [Ingress]
+  ingress:
+    - ports:
+        - {protocol: TCP, port: 8080}
+        - {protocol: TCP, port: 9443}
+        - {protocol: TCP, port: 2222}

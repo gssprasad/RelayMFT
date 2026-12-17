@@ -1,0 +1,4 @@
+services:
+  mft:
+    volumes:
+      - ./ssh:/run/ssh:ro

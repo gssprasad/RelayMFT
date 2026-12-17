@@ -1,0 +1,11 @@
+host=relay.example.com
+port=2222
+user=branch-01
+key=/etc/relay-agent/id_ed25519
+fingerprint=SHA256:copy-this-from-Setup-Gateway-in-Relay
+state=/var/lib/relay-agent
+interval=10
+settle=2
+send.1=/data/outgoing -> /Orders
+send.1.archive=/data/sent
+receive.1=/Reports -> /data/incoming

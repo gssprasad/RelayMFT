@@ -1,0 +1,15 @@
+data/
+target/
+.env
+
+connections.env
+
+certs/
+*.p12
+*.pem
+*.zip
+ssh/
+repository/
+prebuilt/
+k8s/
+monitoring/

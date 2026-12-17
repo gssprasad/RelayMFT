@@ -1,0 +1,35 @@
+# Copy to connections.env and fill in only the services you use.
+RABBIT_HOST=
+RABBIT_PORT=5671
+RABBIT_TLS=true
+RABBIT_VHOST=/
+RABBIT_USER=
+RABBIT_PASSWORD=
+ACTIVE_HOST=
+ACTIVE_PORT=5671
+ACTIVE_TLS=true
+ACTIVE_USER=
+ACTIVE_PASSWORD=
+IBM_HOST=
+IBM_PORT=1414
+IBM_MANAGER=
+IBM_CHANNEL=
+IBM_TLS=true
+IBM_CIPHER=TLS_AES_128_GCM_SHA256
+IBM_PEER=
+IBM_USER=
+IBM_PASSWORD=
+FTPS_HOST=
+FTPS_PORT=21
+FTPS_USER=
+FTPS_PASSWORD=
+FTPS_ROOT=/
+
+# Optional SFTP route profile. Mount trusted files with sftp.yaml.
+# SFTP_HOST=sftp.example.org
+# SFTP_PORT=22
+# SFTP_USER=relay
+# SFTP_KNOWN_HOSTS=/run/ssh/known_hosts
+# SFTP_KEY_FILE=/run/ssh/id_ed25519
+# SFTP_KEY_PASSPHRASE=
+# Alternatively omit the key settings and supply SFTP_PASSWORD.

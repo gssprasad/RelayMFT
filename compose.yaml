@@ -1,0 +1,11 @@
+services:
+  mft:
+    build: .
+    env_file:
+      - path: ./connections.env
+        required: false
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      MFT_KEY: ${MFT_KEY:?Set MFT_KEY}
+      MFT_ADMIN_PASSWORD: ${MFT_ADMIN_PASSWORD:?Set MFT_ADMIN_PASSWORD}
+    volumes: ["./data:/app/data"]

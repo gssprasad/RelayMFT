@@ -1,0 +1,14 @@
+FROM maven:3.9-eclipse-temurin-21 AS build
+WORKDIR /app
+COPY pom.xml .
+COPY src src
+RUN mvn -B -ntp package -DskipTests
+FROM eclipse-temurin:21-jre
+ARG PATCHED=none
+RUN apt-get update && apt-get -y upgrade && apt-get -y autoremove && rm -rf /var/lib/apt/lists/* /usr/bin/pebble
+RUN groupadd -g 10001 relay && useradd -u 10001 -g relay -M -s /usr/sbin/nologin relay && mkdir -p /app/data /run/relay && chown -R relay:relay /app /run/relay
+WORKDIR /app
+COPY --from=build --chown=relay:relay /app/target/mft-2.0.jar app.jar
+USER 10001:10001
+EXPOSE 8080 9443 2222
+ENTRYPOINT ["java","-XX:MaxRAMPercentage=70","-XX:+ExitOnOutOfMemoryError","-jar","app.jar"]

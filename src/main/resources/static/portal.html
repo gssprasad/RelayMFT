@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Relay · Client gateway</title><link rel="stylesheet" href="/style.css">
+<body class="portal"><header><div class="brand"><img src="/brand.svg" alt="">Relay</div>Client gateway <strong id="who"></strong></header>
+<section class="workspace"><div class="top"><h1>My files</h1><div class="actions"><button id="password">Change password</button><button id="refresh">Refresh</button></div></div>
+<div class="panel tools"><label for="folders">Shared folder</label><select id="folders"></select>
+<form class="browse" hidden><input type="file" required multiple aria-label="Files to upload"><button class="primary">Upload</button></form><progress id="progress" max="1" hidden></progress>
+<div role="status" id="note"></div>
+<div class="portalfiles"><div class="row"><nav class="crumbs" aria-label="Folder path"></nav><button id="newfolder" hidden>New folder</button></div><div id="items"></div></div></div>
+<div class="top"><h2>My transfers</h2></div><transfer-flows client></transfer-flows><div class="panel tools"><h3>My activity</h3><div class="scroll"><table><thead><tr><th>Time</th><th>Action</th><th>File</th><th>SHA-256</th></tr></thead><tbody></tbody></table></div></div>
+<p>Close all private browser windows after using a shared device. Your browser may remember your sign-in until you quit.</p>
+</section><dialog id="secret"><form method="dialog"><h2>Change your password</h2><label>Current password<input name="current" type="password" autocomplete="current-password" required></label><label>New password, 12 or more characters<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required></label><label>Repeat the new password<input name="again" type="password" autocomplete="new-password" required></label><p role="alert"></p><div class="top"><button type="button" value="cancel">Cancel</button><button class="primary">Change password</button></div></form></dialog><script src="/flow.js"></script><script src="/portal.js"></script></body></html>

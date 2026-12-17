@@ -1,0 +1,10 @@
+services:
+  mft:
+    environment:
+      SERVER_SSL_ENABLED: "true"
+      SERVER_SSL_KEY_STORE: file:/run/relay/server.p12
+      SERVER_SSL_KEY_STORE_TYPE: PKCS12
+      SERVER_SSL_KEY_STORE_PASSWORD: ${RELAY_HTTPS_PASSWORD:?Set RELAY_HTTPS_PASSWORD}
+      SERVER_SERVLET_SESSION_COOKIE_SECURE: "true"
+    volumes:
+      - ./certs/server.p12:/run/relay/server.p12:ro

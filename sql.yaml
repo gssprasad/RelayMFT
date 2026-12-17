@@ -1,0 +1,40 @@
+services:
+  sql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    platform: linux/amd64
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}
+    volumes: ["sql-data:/var/opt/mssql"]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' -b"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  init:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    platform: linux/amd64
+    depends_on:
+      sql:
+        condition: service_healthy
+    environment:
+      SQLCMDPASSWORD: ${MSSQL_SA_PASSWORD}
+      MFT_DB_PASSWORD: ${MFT_DB_PASSWORD}
+    entrypoint: ["/bin/bash","-ec"]
+    command:
+      - |
+        /opt/mssql-tools18/bin/sqlcmd -C -S sql -U sa -b -Q "IF DB_ID('relay') IS NULL CREATE DATABASE relay"
+        /opt/mssql-tools18/bin/sqlcmd -C -S sql -U sa -b -Q "IF SUSER_ID('relay_app') IS NULL CREATE LOGIN relay_app WITH PASSWORD='$$MFT_DB_PASSWORD'"
+        /opt/mssql-tools18/bin/sqlcmd -C -S sql -U sa -d relay -b -Q "IF USER_ID('relay_app') IS NULL BEGIN CREATE USER relay_app FOR LOGIN relay_app; ALTER ROLE db_owner ADD MEMBER relay_app; END"
+  mft:
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:sqlserver://sql:1433;databaseName=relay;encrypt=true;trustServerCertificate=true
+      SPRING_DATASOURCE_USERNAME: relay_app
+      SPRING_DATASOURCE_PASSWORD: ${MFT_DB_PASSWORD}
+      SPRING_SQL_INIT_SCHEMA_LOCATIONS: classpath:sqlserver.sql
+volumes:
+  sql-data:

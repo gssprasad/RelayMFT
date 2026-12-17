@@ -1,0 +1,5 @@
+services:
+  mft:
+    ports: ["${RELAY_SFTP_BIND:-127.0.0.1}:${RELAY_SFTP_PORT:-2222}:2222"]
+    environment:
+      RELAY_SFTP: "true"
